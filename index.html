@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PerkMint — Plug-and-Play Crypto Rewards Infrastructure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151c2c',
+              900: '#0f1420',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-panel {
+      background: rgba(21, 28, 44, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .gradient-border {
+      position: relative;
+      background: #111827;
+      border-radius: 1rem;
+    }
+    .gradient-border::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 1.05rem;
+      padding: 1px;
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4, #10b981);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(139, 92, 246, 0.25); }
+      50% { box-shadow: 0 0 28px rgba(6, 182, 212, 0.4); }
+    }
+    .glow-active {
+      animation: pulseGlow 3s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-violet-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Global Switcher Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTopView('landing')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 via-cyan-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-violet-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-white">Perk<span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">Mint</span></span>
+          <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">SaaS Prototype</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pill -->
+      <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button id="btn-view-landing" onclick="switchTopView('landing')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-violet-600 text-white shadow">
+          Marketing Site
+        </button>
+        <button id="btn-view-dashboard" onclick="switchTopView('dashboard')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <span>Founder Dashboard</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </button>
+      </div>
+
+      <!-- Quick Action -->
+      <div class="hidden md:flex items-center gap-3">
+        <button onclick="switchTopView('dashboard'); switchDashTab('customize');" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Test Live Widget →
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: MARKETING LANDING PAGE                                        -->
+  <!-- ===================================================================== -->
+  <main id="view-landing" class="flex-1">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6 lg:px-8">
+      <!-- Background ambient glows -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[750px] h-[380px] bg-violet-600/20 blur-[130px] rounded-full pointer-events-none"></div>
+      <div class="absolute top-32 right-10 w-[400px] h-[300px] bg-cyan-500/15 blur-[120px] rounded-full pointer-events-none"></div>
+
+      <div class="max-w-5xl mx-auto text-center relative z-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm text-slate-300 mb-6">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold text-xs">NEW</span>
+          <span>Supports Solana, Base, Ethereum & Arbitrum SPL/ERC-20 Tokens</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1] mb-6">
+          Launch Custom Crypto Rewards in <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-cyan-400 to-emerald-400">5 Minutes.</span><br class="hidden sm:inline" /> Zero Smart Contract Code.
+        </h1>
+
+        <p class="text-base sm:text-xl text-slate-400 max-w-2xl mx-auto mb-9 leading-relaxed">
+          Stop burning $25k+ on custom claim portals, staking contracts, and quest trackers. Plug PerkMint's white-label loyalty engine directly into your crypto project and customize every tier in clicks.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <button onclick="switchTopView('dashboard'); switchDashTab('customize');" class="w-full sm:w-auto px-7 py-4 rounded-xl font-bold text-white bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-lg shadow-violet-600/25 transition transform hover:-translate-y-0.5">
+            Launch Interactive Demo Dashboard
+          </button>
+          <a href="#pricing-section" class="w-full sm:w-auto px-7 py-4 rounded-xl font-semibold text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition">
+            Calculate Your Plan
+          </a>
+        </div>
+
+        <!-- Trust / Chain Strip -->
+        <div class="mt-14 pt-8 border-t border-slate-800/70">
+          <p class="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-4">Built for modern token ecosystems & communities</p>
+          <div class="flex flex-wrap justify-center items-center gap-6 sm:gap-10 text-slate-400 font-semibold text-sm">
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>Solana</span>
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Base L2</span>
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>Ethereum</span>
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Arbitrum</span>
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>USDC / Native Tokens</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem vs Solution Section -->
+    <section class="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      <div class="text-center mb-12">
+        <h2 class="text-2xl sm:text-4xl font-bold text-white mb-3">Why Build Reward Infrastructure From Scratch?</h2>
+        <p class="text-slate-400 max-w-2xl mx-auto">Focus on growing your community and token utility while we handle claim security, sybil checks, and reward distribution.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-8">
+        <!-- Problem Card -->
+        <div class="rounded-2xl bg-slate-900/70 border border-rose-500/25 p-7 sm:p-8">
+          <div class="flex items-center justify-between mb-6">
+            <span class="px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 text-xs font-bold uppercase tracking-wider">The Hard Way</span>
+            <span class="text-rose-400 font-mono text-sm font-semibold">$25,000+ & 2 Months</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-5">Building In-House Custom Rewards</h3>
+          <ul class="space-y-4 text-slate-300 text-sm sm:text-base">
+            <li class="flex items-start gap-3">
+              <span class="text-rose-400 font-bold mt-0.5">✕</span>
+              <span><strong>Expensive Solidity / Rust Devs:</strong> Hiring specialists just to write staking, vesting, and claim contracts.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-rose-400 font-bold mt-0.5">✕</span>
+              <span><strong>Security & Exploit Risks:</strong> One bug in a custom claim contract can drain your entire treasury pool.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-rose-400 font-bold mt-0.5">✕</span>
+              <span><strong>Bot & Sybil Farming:</strong> Without wallet scoring and quest verification, bots drain community rewards in hours.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-rose-400 font-bold mt-0.5">✕</span>
+              <span><strong>Rigid UI:</strong> Every time you want to tweak reward tiers or add a quest, you need a developer deploy.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Solution Card -->
+        <div class="gradient-border p-7 sm:p-8 shadow-2xl shadow-violet-950/30">
+          <div class="flex items-center justify-between mb-6">
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold uppercase tracking-wider">The PerkMint Way</span>
+            <span class="text-emerald-400 font-mono text-sm font-semibold">From $99/mo & 5 Mins</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-5">Plug-and-Play Rewards Engine</h3>
+          <ul class="space-y-4 text-slate-200 text-sm sm:text-base">
+            <li class="flex items-start gap-3">
+              <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+              <span><strong>1-Line Embed or Hosted Portal:</strong> Drop our widget into your existing website or launch a custom subdomain instantly.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+              <span><strong>Battle-Tested Audited Vaults:</strong> Non-custodial reward pools with granular daily claim caps and pause switches.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+              <span><strong>Full Visual Customization:</strong> Match your brand colors, token logo, tiers, and quests in real time with zero code.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+              <span><strong>Automated On-Chain & Social Quests:</strong> Verify token holdings, X/Discord actions, and referrals automatically.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Pricing & ROI Calculator -->
+    <section id="pricing-section" class="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-4xl font-bold text-white mb-3">Simple, Scalable SaaS Pricing</h2>
+        <p class="text-slate-400 max-w-xl mx-auto mb-6">Slide your expected monthly active claiming wallets to see the recommended tier for your project.</p>
+
+        <!-- Billing Cycle Toggle -->
+        <div class="inline-flex items-center gap-3 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+          <button id="bill-monthly" onclick="setBillingCycle('monthly')" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white transition">Monthly</button>
+          <button id="bill-annual" onclick="setBillingCycle('annual')" class="px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+            Annual <span class="text-emerald-400 text-xs font-bold ml-1">Save 20%</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive MAU Slider Box -->
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 mb-10 max-w-3xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <label for="mau-slider" class="text-sm font-semibold text-slate-300">Expected Monthly Active Claiming Wallets:</label>
+          <div class="text-2xl font-extrabold text-cyan-400 font-mono"><span id="mau-display">4,500</span> <span class="text-xs font-sans text-slate-400 font-normal">wallets/mo</span></div>
+        </div>
+        <input id="mau-slider" type="range" min="500" max="50000" step="500" value="4500" oninput="updatePricingCalculator(this.value)" class="w-full accent-violet-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+        <div class="flex justify-between text-xs text-slate-500 font-mono mt-2">
+          <span>500 wallets</span>
+          <span>10,000 wallets</span>
+          <span>25,000 wallets</span>
+          <span>50,000+ wallets</span>
+        </div>
+      </div>
+
+      <!-- 3 Pricing Cards -->
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- Starter -->
+        <div id="plan-starter" class="rounded-2xl bg-slate-900/80 border border-slate-800 p-6 sm:p-7 flex flex-col justify-between transition-all">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-white">Starter</h3>
+              <span id="badge-starter" class="hidden px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold">Recommended</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-5">For newly launched tokens & early communities.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-extrabold text-white">$<span id="price-starter">99</span></span>
+              <span class="text-slate-400 text-sm">/month</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-8">
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Up to 2,500 active wallets/mo</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> 1 Reward Campaign & 5 Quests</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Custom Accent Colors & Logo</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Standard Embed Widget</li>
+            </ul>
+          </div>
+          <button onclick="selectPlanAndOpenDash('Starter')" class="w-full py-3 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+            Start with Starter
+          </button>
+        </div>
+
+        <!-- Growth -->
+        <div id="plan-growth" class="rounded-2xl bg-slate-900 border-2 border-violet-500 p-6 sm:p-7 flex flex-col justify-between relative shadow-xl shadow-violet-950/30 transition-all">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-white">Growth</h3>
+              <span id="badge-growth" class="px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold">Recommended</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-5">For scaling protocols driving daily retention.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-extrabold text-white">$<span id="price-growth">299</span></span>
+              <span class="text-slate-400 text-sm">/month</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-200 mb-8">
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Up to 15,000 active wallets/mo</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Unlimited Campaigns & Quests</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Full White-Label (Remove Branding)</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> On-Chain Token Holding Verification</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Anti-Bot Sybil Protection</li>
+            </ul>
+          </div>
+          <button onclick="selectPlanAndOpenDash('Growth')" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white shadow-lg transition">
+            Launch Growth Plan
+          </button>
+        </div>
+
+        <!-- Scale -->
+        <div id="plan-scale" class="rounded-2xl bg-slate-900/80 border border-slate-800 p-6 sm:p-7 flex flex-col justify-between transition-all">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-white">Scale</h3>
+              <span id="badge-scale" class="hidden px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold">Recommended</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-5">For high-volume ecosystems & multi-token apps.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-extrabold text-white">$<span id="price-scale">799</span></span>
+              <span class="text-slate-400 text-sm">/month</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-8">
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Unlimited active wallets</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Custom Domain & REST/GraphQL API</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Gasless Meta-Transactions (Sponsored)</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Dedicated Smart Contract Vault</li>
+            </ul>
+          </div>
+          <button onclick="selectPlanAndOpenDash('Scale')" class="w-full py-3 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+            Start with Scale
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: FOUNDER DASHBOARD & WIDGET CUSTOMIZER                         -->
+  <!-- ===================================================================== -->
+  <div id="view-dashboard" class="hidden flex-1 flex flex-col lg:flex-row max-w-[1440px] w-full mx-auto">
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-slate-800/90 bg-slate-950/60 p-4 flex flex-col justify-between shrink-0">
+      <div>
+        <!-- Active Project Pill -->
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 mb-5 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div id="sidebar-project-dot" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-xs shrink-0" style="background-color: #8b5cf6;">NP</div>
+            <div class="truncate">
+              <div id="sidebar-project-name" class="text-sm font-bold text-white truncate">NovaProtocol</div>
+              <div class="text-[11px] text-emerald-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live on Base
+              </div>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" id="sidebar-plan-badge">Growth</span>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <button onclick="switchDashTab('overview')" id="tab-btn-overview" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            Overview & Claims
+          </button>
+
+          <button onclick="switchDashTab('customize')" id="tab-btn-customize" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-violet-600/20 text-violet-300 border border-violet-500/30 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            Customize Widget
+          </button>
+
+          <button onclick="switchDashTab('quests')" id="tab-btn-quests" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Quests & Rules
+          </button>
+
+          <button onclick="switchDashTab('social')" id="tab-btn-social" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            <span>Social Auto-Pilot</span>
+            <span class="ml-auto text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">New</span>
+          </button>
+
+          <button onclick="switchDashTab('embed')" id="tab-btn-embed" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+            Embed Code & API
+          </button>
+
+          <button onclick="switchDashTab('billing')" id="tab-btn-billing" class="dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            Vault & Billing
+          </button>
+        </nav>
+      </div>
+
+      <!-- Vault Balance Mini Card -->
+      <div class="hidden lg:block mt-6 p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+        <div class="text-xs text-slate-400 mb-1">Reward Pool Vault Balance</div>
+        <div class="text-lg font-extrabold text-white font-mono"><span id="vault-balance">245,000</span> <span class="text-xs text-cyan-400 widget-ticker-label">$NOVA</span></div>
+        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
+          <div class="bg-gradient-to-r from-violet-500 to-emerald-400 h-full rounded-full" style="width: 74%;"></div>
+        </div>
+        <button onclick="topUpVault()" class="mt-3 w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          + Deposit Tokens
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Content Area -->
+    <div class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: OVERVIEW & ANALYTICS                                       -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-overview" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-white">Campaign Overview</h1>
+            <p class="text-sm text-slate-400">Real-time reward claims, wallet retention, and vault distribution metrics.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="simulateNewClaim()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-2">
+              <span>⚡ Simulate Live Claim</span>
+            </button>
+            <button onclick="switchDashTab('customize')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-violet-600 hover:bg-violet-500 text-white transition">
+              Edit Widget
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Metrics Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="text-xs font-medium text-slate-400 mb-1">Total Rewards Distributed</div>
+            <div class="text-2xl font-extrabold text-white font-mono"><span id="stat-distributed">154,820</span> <span class="text-sm text-violet-400 widget-ticker-label">$NOVA</span></div>
+            <div class="text-xs text-emerald-400 mt-2 font-medium">↑ +18.4% this week</div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="text-xs font-medium text-slate-400 mb-1">Active Connected Wallets</div>
+            <div class="text-2xl font-extrabold text-white font-mono" id="stat-wallets">6,412</div>
+            <div class="text-xs text-emerald-400 mt-2 font-medium">↑ +412 new wallets (24h)</div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="text-xs font-medium text-slate-400 mb-1">Holder Retention Boost</div>
+            <div class="text-2xl font-extrabold text-cyan-400 font-mono">+43.8%</div>
+            <div class="text-xs text-slate-400 mt-2">30-day average hold duration</div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="text-xs font-medium text-slate-400 mb-1">Dev & Audit Costs Saved</div>
+            <div class="text-2xl font-extrabold text-emerald-400 font-mono">$28,500</div>
+            <div class="text-xs text-slate-400 mt-2">vs. custom Solidity deployment</div>
+          </div>
+        </div>
+
+        <!-- Active Campaign Controls + Live Claims Feed -->
+        <div class="grid lg:grid-cols-3 gap-6">
+          <!-- Campaign Switches -->
+          <div class="glass-panel rounded-2xl p-6 space-y-5">
+            <h2 class="text-base font-bold text-white">Live Safeguards & Controls</h2>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold text-white">Public Claiming Active</div>
+                <div class="text-xs text-slate-400">Allow users to claim earned tokens</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="showToast('Claim status updated')" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold text-white">Sybil Bot Filter</div>
+                <div class="text-xs text-slate-400">Require min 3 on-chain tx history</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="showToast('Sybil protection toggled')" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold text-white">Daily Vault Cap (25,000)</div>
+                <div class="text-xs text-slate-400">Auto-pause if daily limit reached</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="showToast('Daily vault cap updated')" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Recent Claims Table -->
+          <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-bold text-white">Recent On-Chain Reward Claims</h2>
+              <span class="text-xs text-emerald-400 font-mono flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live Feed
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                    <th class="py-3 px-2">Wallet Address</th>
+                    <th class="py-3 px-2">Completed Action</th>
+                    <th class="py-3 px-2">Reward</th>
+                    <th class="py-3 px-2 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody id="claims-table-body" class="divide-y divide-slate-800/60 text-sm">
+                  <tr>
+                    <td class="py-3 px-2 font-mono text-slate-200">0x84F...39C1</td>
+                    <td class="py-3 px-2 text-slate-300">Hold ≥ 1,000 Tokens</td>
+                    <td class="py-3 px-2 font-mono font-semibold text-emerald-400">+250 <span class="widget-ticker-label">$NOVA</span></td>
+                    <td class="py-3 px-2 text-right text-xs text-slate-400">2 mins ago</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-2 font-mono text-slate-200">0x19A...77E2</td>
+                    <td class="py-3 px-2 text-slate-300">Refer a Friend</td>
+                    <td class="py-3 px-2 font-mono font-semibold text-emerald-400">+500 <span class="widget-ticker-label">$NOVA</span></td>
+                    <td class="py-3 px-2 text-right text-xs text-slate-400">7 mins ago</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-2 font-mono text-slate-200">0x52D...10B8</td>
+                    <td class="py-3 px-2 text-slate-300">Daily Check-In Streak</td>
+                    <td class="py-3 px-2 font-mono font-semibold text-emerald-400">+50 <span class="widget-ticker-label">$NOVA</span></td>
+                    <td class="py-3 px-2 text-right text-xs text-slate-400">14 mins ago</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-2 font-mono text-slate-200">0x93E...44F0</td>
+                    <td class="py-3 px-2 text-slate-300">Follow Official X</td>
+                    <td class="py-3 px-2 font-mono font-semibold text-emerald-400">+100 <span class="widget-ticker-label">$NOVA</span></td>
+                    <td class="py-3 px-2 text-right text-xs text-slate-400">21 mins ago</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: CUSTOMIZE WIDGET (SPLIT-SCREEN LIVE BUILDER)               -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-customize" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-white">Customize Rewards Widget</h1>
+            <p class="text-sm text-slate-400">Tweak branding, theme, and reward rules on the left—test the live community experience on the right.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="switchDashTab('embed')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+              Get Embed Code
+            </button>
+            <button onclick="showToast('Widget configuration saved & published live!')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white shadow-lg transition">
+              Save & Publish
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Screen Container -->
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT PANEL: Founder Configuration Controls (5 cols) -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 space-y-6">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-violet-400 mb-4">1. Brand & Token Identity</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1.5">Project Name</label>
+                  <input id="cfg-project-name" type="text" value="NovaProtocol" oninput="syncWidgetConfig()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-violet-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1.5">Token Ticker</label>
+                  <input id="cfg-token-ticker" type="text" value="$NOVA" oninput="syncWidgetConfig()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono text-white focus:outline-none focus:border-violet-500" />
+                </div>
+              </div>
+
+              <div class="mt-4">
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">Widget Headline</label>
+                <input id="cfg-headline" type="text" value="Earn $NOVA Community Rewards" oninput="syncWidgetConfig()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-violet-500" />
+              </div>
+            </div>
+
+            <!-- Accent Color & Theme -->
+            <div class="pt-4 border-t border-slate-800">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 mb-4">2. Appearance & Theme</h2>
+
+              <label class="block text-xs font-medium text-slate-400 mb-2">Brand Accent Color</label>
+              <div class="flex flex-wrap items-center gap-2.5 mb-4">
+                <button onclick="setAccentColor('#8b5cf6')" class="w-8 h-8 rounded-full bg-[#8b5cf6] ring-2 ring-offset-2 ring-offset-slate-900 ring-white/40 hover:scale-110 transition" title="Electric Purple"></button>
+                <button onclick="setAccentColor('#06b6d4')" class="w-8 h-8 rounded-full bg-[#06b6d4] hover:scale-110 transition" title="Cyber Cyan"></button>
+                <button onclick="setAccentColor('#10b981')" class="w-8 h-8 rounded-full bg-[#10b981] hover:scale-110 transition" title="Emerald Green"></button>
+                <button onclick="setAccentColor('#f59e0b')" class="w-8 h-8 rounded-full bg-[#f59e0b] hover:scale-110 transition" title="Solar Gold"></button>
+                <button onclick="setAccentColor('#ec4899')" class="w-8 h-8 rounded-full bg-[#ec4899] hover:scale-110 transition" title="Neon Pink"></button>
+                <div class="flex items-center gap-1.5 ml-auto bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-700">
+                  <input id="cfg-accent-color" type="color" value="#8b5cf6" oninput="setAccentColor(this.value)" class="w-6 h-6 bg-transparent border-0 cursor-pointer" />
+                  <span id="cfg-color-hex" class="text-xs font-mono text-slate-300">#8b5cf6</span>
+                </div>
+              </div>
+
+              <label class="block text-xs font-medium text-slate-400 mb-2">Widget Surface Theme</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button id="theme-btn-dark" onclick="setWidgetTheme('dark')" class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-violet-500 transition">
+                  Dark Web3
+                </button>
+                <button id="theme-btn-light" onclick="setWidgetTheme('light')" class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white transition">
+                  Clean Light
+                </button>
+                <button id="theme-btn-neon" onclick="setWidgetTheme('neon')" class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white transition">
+                  Cyber Neon
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Reward Rules & Amounts -->
+            <div class="pt-4 border-t border-slate-800">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">3. Active Reward Quests</h2>
+                <button onclick="switchDashTab('quests')" class="text-xs text-violet-400 hover:text-violet-300 font-semibold">+ Add Quest</button>
+              </div>
+              <div id="customizer-quest-controls" class="space-y-2.5">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: Live Interactive Widget Preview (7 cols) -->
+          <div class="lg:col-span-7 flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-3 px-1">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Interactive End-User Preview (Click to test!)
+              </span>
+              <button onclick="resetDemoUserProgress()" class="text-xs text-slate-400 hover:text-white underline">
+                Reset User Session
+              </button>
+            </div>
+
+            <!-- Simulated Browser / Embed Container -->
+            <div class="w-full rounded-2xl border border-slate-800 bg-slate-950/90 p-4 sm:p-8 flex justify-center items-center min-h-[560px] relative overflow-hidden">
+              <!-- Subtle grid backdrop -->
+              <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#64748b 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+              <!-- THE EMBEDDABLE REWARDS WIDGET -->
+              <div id="live-widget-card" class="w-full max-w-md rounded-2xl shadow-2xl border transition-all duration-300 overflow-hidden relative z-10 bg-slate-900 border-slate-700/80 text-white">
+
+                <!-- Widget Header -->
+                <div class="p-5 border-b border-slate-800/80 flex items-center justify-between" id="widget-header-bar">
+                  <div class="flex items-center gap-3">
+                    <div id="widget-logo-badge" class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white text-sm shadow-md" style="background-color: #8b5cf6;">
+                      NP
+                    </div>
+                    <div>
+                      <div class="font-bold text-sm leading-tight" id="widget-display-project">NovaProtocol</div>
+                      <div class="text-[11px] opacity-70">Official Rewards Portal</div>
+                    </div>
+                  </div>
+
+                  <!-- Simulated Wallet Connect Button -->
+                  <button id="widget-wallet-btn" onclick="toggleDemoWallet()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow transition transform active:scale-95" style="background-color: #8b5cf6;">
+                    Connect Wallet
+                  </button>
+                </div>
+
+                <!-- Widget Body -->
+                <div class="p-5 space-y-5">
+                  <!-- Banner & Balance Box -->
+                  <div class="rounded-xl p-4 border transition-colors" id="widget-balance-box" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3);">
+                    <div class="text-xs font-semibold opacity-80 mb-1" id="widget-display-headline">Earn $NOVA Community Rewards</div>
+                    <div class="flex items-end justify-between mt-2">
+                      <div>
+                        <div class="text-[11px] uppercase tracking-wider opacity-65">Your Claimable Balance</div>
+                        <div class="text-2xl font-extrabold font-mono mt-0.5">
+                          <span id="widget-user-balance">0</span> <span id="widget-display-ticker">$NOVA</span>
+                        </div>
+                      </div>
+                      <button id="widget-claim-btn" onclick="claimWidgetRewards()" class="px-4 py-2 rounded-lg text-xs font-bold text-white shadow transition disabled:opacity-40 disabled:cursor-not-allowed" style="background-color: #8b5cf6;" disabled>
+                        Claim Tokens
+                      </button>
+                    </div>
+
+                    <!-- Tier Progress Bar -->
+                    <div class="mt-4">
+                      <div class="flex justify-between text-[11px] opacity-75 mb-1">
+                        <span>Tier: <strong id="widget-tier-name">Bronze Explorer</strong></span>
+                        <span><span id="widget-completed-count">0</span>/<span id="widget-total-count">4</span> Quests</span>
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-black/25 overflow-hidden">
+                        <div id="widget-progress-bar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: #8b5cf6;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quests List inside Widget -->
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-wider opacity-65 mb-2.5">Available Quests</div>
+                    <div id="widget-quests-list" class="space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
+                      <!-- Populated dynamically -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Powered by Footer -->
+                <div class="px-5 py-2.5 border-t border-slate-800/60 text-center text-[11px] opacity-60 flex items-center justify-center gap-1.5" id="widget-footer-bar">
+                  <span>Powered by</span>
+                  <strong class="font-semibold">PerkMint</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: QUESTS & RULES MANAGER                                     -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-quests" class="hidden space-y-6 max-w-4xl">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Quests & Verification Rules</h1>
+          <p class="text-sm text-slate-400">Create custom on-chain or social quests. Any quest you add appears immediately inside your live widget.</p>
+        </div>
+
+        <!-- Add New Quest Form -->
+        <div class="glass-panel rounded-2xl p-6">
+          <h2 class="text-base font-bold text-white mb-4">Create New Reward Quest</h2>
+          <div class="grid sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Quest Title</label>
+              <input id="new-quest-title" type="text" placeholder="e.g. Stake LP Tokens for 7 Days" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-violet-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Verification Type</label>
+              <select id="new-quest-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-violet-500">
+                <option value="On-Chain">On-Chain Wallet</option>
+                <option value="Social">Social Action</option>
+                <option value="Referral">Referral Link</option>
+                <option value="Daily">Daily Streak</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Reward</label>
+              <input id="new-quest-reward" type="number" value="300" min="10" step="10" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono text-white focus:outline-none focus:border-violet-500" />
+            </div>
+            <div class="sm:col-span-2 flex items-end">
+              <button onclick="addNewQuest()" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Existing Quests Table -->
+        <div class="glass-panel rounded-2xl p-6">
+          <h2 class="text-base font-bold text-white mb-4">Configured Quests</h2>
+          <div id="quests-manager-list" class="space-y-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3.5: SOCIAL AUTO-PILOT & MULTI-PLATFORM BROADCAST             -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-social" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="text-2xl font-bold text-white">Social Auto-Pilot & Broadcasts</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">10 Networks Synced</span>
+            </div>
+            <p class="text-sm text-slate-400 mt-1">Automatically publish coin stats, reward milestones, and new quests across every major social network.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="triggerTruthSocialBridge()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 transition flex items-center gap-2">
+              <span>🇺🇸 Test Truth Social Bridge</span>
+            </button>
+            <button onclick="simulateSocialBroadcast()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white shadow-lg transition flex items-center gap-2">
+              <span>🚀 Simulate Auto-Broadcast</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+
+          <!-- COL 1: Connected Social Channels (4 cols) -->
+          <div class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-violet-400">1. Connected Socials</h2>
+              <span class="text-xs text-slate-400 font-mono" id="connected-socials-count">8/10 Active</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Standard platforms publish automatically via Official OAuth APIs. <strong class="text-indigo-300">Truth Social</strong> uses a 1-Click Push-Alert & Copy Bridge since it has no public posting API.
+            </p>
+
+            <div id="social-platforms-list" class="space-y-2 max-h-[470px] overflow-y-auto pr-1">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- COL 2: Automated Broadcast Triggers & Tone (4 cols) -->
+          <div class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-5">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 mb-1">2. Broadcast Triggers</h2>
+              <p class="text-xs text-slate-400 mb-4">Choose which on-chain events trigger automatic posts.</p>
+
+              <div class="space-y-3">
+                <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                  <div>
+                    <div class="text-xs font-bold text-white">New Quest Launches</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Post immediately when you add a reward quest</div>
+                  </div>
+                  <input type="checkbox" checked onchange="setSocialPreviewTrigger('quest')" class="accent-violet-500 w-4 h-4 mt-0.5 cursor-pointer" />
+                </label>
+
+                <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                  <div>
+                    <div class="text-xs font-bold text-white">Weekly Rewards & Holder Recap</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Leaderboard, total claimed & holder growth</div>
+                  </div>
+                  <input type="checkbox" checked onchange="setSocialPreviewTrigger('recap')" class="accent-violet-500 w-4 h-4 mt-0.5 cursor-pointer" />
+                </label>
+
+                <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                  <div>
+                    <div class="text-xs font-bold text-white">Milestone Celebrations</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Auto-celebrate 50K, 100K, 250K+ tokens claimed</div>
+                  </div>
+                  <input type="checkbox" checked onchange="setSocialPreviewTrigger('milestone')" class="accent-violet-500 w-4 h-4 mt-0.5 cursor-pointer" />
+                </label>
+
+                <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                  <div>
+                    <div class="text-xs font-bold text-white">Daily Coin & Reward Snapshot</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Live token metrics, vault pool & APR stats</div>
+                  </div>
+                  <input type="checkbox" checked onchange="setSocialPreviewTrigger('snapshot')" class="accent-violet-500 w-4 h-4 mt-0.5 cursor-pointer" />
+                </label>
+
+                <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                  <div>
+                    <div class="text-xs font-bold text-white">Instant Large Claim Shoutouts</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Tag & congratulate wallets claiming ≥ 500 tokens</div>
+                  </div>
+                  <input type="checkbox" onchange="setSocialPreviewTrigger('shoutout')" class="accent-violet-500 w-4 h-4 mt-0.5 cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Frequency & Brand Voice -->
+            <div class="pt-4 border-t border-slate-800 space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">Posting Cadence</label>
+                <select id="social-frequency" onchange="showToast('Posting cadence updated')" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-violet-500">
+                  <option value="realtime">Real-Time Event Driven + Weekly Recap</option>
+                  <option value="daily">Daily Digest (Max 1 Post/Day per Network)</option>
+                  <option value="milestones">Major Milestones & New Quests Only</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">AI Copywriting Tone</label>
+                <select id="social-tone" onchange="renderSocialPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-violet-500">
+                  <option value="hyped">Hyped & Community-First (Web3 Native)</option>
+                  <option value="pro">Clean Institutional & Data-Driven</option>
+                  <option value="degen">High-Energy Meme / Viral Mode</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- COL 3: Real-Time Auto-Generated Post & Graphic Preview (4 cols) -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="glass-panel rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">3. Live Post Preview</h2>
+                <select id="social-preview-template" onchange="renderSocialPreview()" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none">
+                  <option value="milestone">Milestone Celebration</option>
+                  <option value="quest">New Quest Launch</option>
+                  <option value="snapshot">Daily Coin Snapshot</option>
+                  <option value="recap">Weekly Holder Recap</option>
+                </select>
+              </div>
+
+              <!-- Simulated Social Post Card -->
+              <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-3.5">
+                <!-- Author Header -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div id="social-preview-avatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-xs" style="background-color: #8b5cf6;">NP</div>
+                    <div>
+                      <div class="text-xs font-bold text-white flex items-center gap-1">
+                        <span id="social-preview-name">NovaProtocol</span>
+                        <svg class="w-3.5 h-3.5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                      </div>
+                      <div class="text-[11px] text-slate-500" id="social-preview-handle">@NovaProtocol • Auto-scheduled</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">Multi-Post</span>
+                </div>
+
+                <!-- Dynamic Post Caption -->
+                <p id="social-preview-caption" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed"></p>
+
+                <!-- Auto-Generated Visual Graphic Card -->
+                <div id="social-preview-graphic" class="rounded-xl p-4 border relative overflow-hidden" style="background: linear-gradient(135deg, rgba(139,92,246,0.22), rgba(15,23,42,0.95)); border-color: rgba(139,92,246,0.45);">
+                  <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider opacity-80 mb-2">
+                    <span id="graphic-badge-top">REWARDS MILESTONE</span>
+                    <span class="font-mono" id="graphic-ticker-top">$NOVA</span>
+                  </div>
+                  <div class="text-2xl font-extrabold text-white font-mono tracking-tight" id="graphic-main-stat">154,820 $NOVA</div>
+                  <div class="text-xs text-slate-300 mt-0.5" id="graphic-sub-stat">Claimed by 6,412 Verified Community Wallets</div>
+                  <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300">
+                    <span>Verified on-chain via <strong class="text-white">PerkMint</strong></span>
+                    <span class="px-2 py-0.5 rounded bg-white/10 font-mono">Claim Live →</span>
+                  </div>
+                </div>
+
+                <!-- Target Network Badges -->
+                <div class="pt-1 flex flex-wrap gap-1.5" id="social-preview-targets">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <div class="flex gap-2.5">
+                <button onclick="copySocialPostText()" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+                  Copy Post & Link
+                </button>
+                <button onclick="simulateSocialBroadcast()" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                  Broadcast Now
+                </button>
+              </div>
+            </div>
+
+            <!-- Recent Broadcast Log -->
+            <div class="glass-panel rounded-2xl p-4">
+              <div class="text-xs font-bold text-white mb-2.5">Recent Automated Broadcasts</div>
+              <div id="social-broadcast-log" class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+                  <div>
+                    <div class="font-semibold text-slate-200">Weekly Holder & Rewards Recap</div>
+                    <div class="text-[11px] text-slate-400">Sent to X, Instagram, Facebook, Telegram +4</div>
+                  </div>
+                  <span class="text-[10px] font-mono text-emerald-400">Delivered</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+                  <div>
+                    <div class="font-semibold text-slate-200">Truth Social Push-Alert Bridge</div>
+                    <div class="text-[11px] text-slate-400">1-Click post packet sent to founder mobile</div>
+                  </div>
+                  <span class="text-[10px] font-mono text-indigo-300">Ready</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: EMBED CODE & API                                           -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-embed" class="hidden space-y-6 max-w-4xl">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Embed Code & Developer API</h1>
+          <p class="text-sm text-slate-400">Copy this single snippet into your website (HTML, Webflow, WordPress, or React) to display your customized widget.</p>
+        </div>
+
+        <!-- HTML Script Snippet -->
+        <div class="glass-panel rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">1-Line HTML / Website Embed</h2>
+              <p class="text-xs text-slate-400">Automatically reflects your latest colors, project name, and active quests.</p>
+            </div>
+            <button onclick="copyEmbedCode('html-embed-code')" class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white transition">
+              Copy HTML Snippet
+            </button>
+          </div>
+          <pre id="html-embed-code" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300 overflow-x-auto leading-relaxed"></pre>
+        </div>
+
+        <!-- React Component Snippet -->
+        <div class="glass-panel rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">React / Next.js SDK Component</h2>
+              <p class="text-xs text-slate-400">For custom Web3 dApps using wagmi, RainbowKit, or Solana Wallet Adapter.</p>
+            </div>
+            <button onclick="copyEmbedCode('react-embed-code')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+              Copy React Code
+            </button>
+          </div>
+          <pre id="react-embed-code" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: VAULT & BILLING                                            -->
+      <!-- ================================================================= -->
+      <section id="dash-tab-billing" class="hidden space-y-6 max-w-4xl">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Reward Vault & SaaS Subscription</h1>
+          <p class="text-sm text-slate-400">Manage your smart contract reward treasury and monthly platform plan.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold">Active Subscription</span>
+              <h2 class="text-2xl font-extrabold text-white mt-3" id="billing-plan-title">Growth Plan ($299/mo)</h2>
+              <p class="text-sm text-slate-400 mt-1">Includes up to 15,000 monthly active wallets, white-label branding, and sybil protection.</p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Next billing date: Jan 7, 2027</span>
+              <button onclick="switchTopView('landing'); setTimeout(() => document.getElementById('pricing-section').scrollIntoView({behavior:'smooth'}), 100);" class="text-xs font-bold text-cyan-400 hover:underline">
+                Change Plan →
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">Non-Custodial Smart Vault</span>
+              <h2 class="text-2xl font-extrabold text-white font-mono mt-3"><span id="billing-vault-balance">245,000</span> <span class="widget-ticker-label text-cyan-400">$NOVA</span></h2>
+              <p class="text-sm text-slate-400 mt-1">Contract: <span class="font-mono text-xs text-slate-300">0xVault99a1...482B</span> (Audited)</p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-800 flex gap-3">
+              <button onclick="topUpVault()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                + Fund Vault (+50,000)
+              </button>
+              <button onclick="showToast('Emergency withdraw initiated to owner multisig')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Withdraw
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT STATE & INTERACTIVITY                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // Central Application State
+    const appState = {
+      topView: 'landing',
+      dashTab: 'customize',
+      billingCycle: 'monthly',
+      selectedPlan: 'Growth',
+      projectName: 'NovaProtocol',
+      tokenTicker: '$NOVA',
+      headline: 'Earn $NOVA Community Rewards',
+      accentColor: '#8b5cf6',
+      widgetTheme: 'dark', // 'dark' | 'light' | 'neon'
+      vaultBalance: 245000,
+      totalDistributed: 154820,
+      activeWallets: 6412,
+      // Simulated end-user state inside the live preview widget
+      demoWalletConnected: false,
+      demoWalletAddress: '0x71C...89A4',
+      demoEarnedBalance: 0,
+      completedQuestIds: [],
+      // Configurable Quests
+      quests: [
+        { id: 1, title: 'Daily Check-In Streak', type: 'Daily', reward: 50, enabled: true },
+        { id: 2, title: 'Hold ≥ 1,000 Tokens', type: 'On-Chain', reward: 250, enabled: true },
+        { id: 3, title: 'Follow Official X Account', type: 'Social', reward: 100, enabled: true },
+        { id: 4, title: 'Refer a Verified Friend', type: 'Referral', reward: 500, enabled: true },
+      ],
+      // Connected Social Media Platforms
+      socialPlatforms: [
+        { id: 'x', name: 'X (Twitter)', handle: '@NovaProtocol', mode: 'Auto-Post API', connected: true, badgeColor: 'bg-slate-800 text-white' },
+        { id: 'instagram', name: 'Instagram', handle: '@novaprotocol.io', mode: 'Auto-Post API', connected: true, badgeColor: 'bg-pink-500/20 text-pink-300' },
+        { id: 'facebook', name: 'Facebook Page', handle: 'NovaProtocol Official', mode: 'Auto-Post API', connected: true, badgeColor: 'bg-blue-500/20 text-blue-300' },
+        { id: 'telegram', name: 'Telegram Channel', handle: '@NovaAnnouncements', mode: 'Bot Auto-Post', connected: true, badgeColor: 'bg-sky-500/20 text-sky-300' },
+        { id: 'discord', name: 'Discord Server', handle: '#rewards-feed', mode: 'Webhook Auto-Post', connected: true, badgeColor: 'bg-indigo-500/20 text-indigo-300' },
+        { id: 'tiktok', name: 'TikTok', handle: '@novaprotocol', mode: 'Auto-Post API', connected: true, badgeColor: 'bg-teal-500/20 text-teal-300' },
+        { id: 'truth', name: 'Truth Social', handle: '@NovaProtocol', mode: '1-Click Push Bridge', connected: true, badgeColor: 'bg-indigo-600/30 text-indigo-200', isBridge: true },
+        { id: 'threads', name: 'Threads', handle: '@novaprotocol.io', mode: 'Auto-Post API', connected: true, badgeColor: 'bg-slate-800 text-slate-200' },
+        { id: 'bluesky', name: 'Bluesky', handle: '@novaprotocol.bsky', mode: 'AT Protocol API', connected: false, badgeColor: 'bg-sky-500/20 text-sky-300' },
+        { id: 'linkedin', name: 'LinkedIn Page', handle: 'NovaProtocol Labs', mode: 'Auto-Post API', connected: false, badgeColor: 'bg-blue-600/20 text-blue-300' },
+      ]
+    };
+
+    // Toast Notification Helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'error' ? 'border-rose-500/50 text-rose-200' : 'border-emerald-500/50 text-emerald-200';
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl bg-slate-900/95 backdrop-blur-md border ${borderClass} shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}"></span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Switch Top View (Marketing Landing vs Founder Dashboard)
+    function switchTopView(view) {
+      appState.topView = view;
+      const landingEl = document.getElementById('view-landing');
+      const dashEl = document.getElementById('view-dashboard');
+      const btnLanding = document.getElementById('btn-view-landing');
+      const btnDash = document.getElementById('btn-view-dashboard');
+
+      if (view === 'landing') {
+        landingEl.classList.remove('hidden');
+        dashEl.classList.add('hidden');
+        btnLanding.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-violet-600 text-white shadow';
+        btnDash.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5';
+      } else {
+        landingEl.classList.add('hidden');
+        dashEl.classList.remove('hidden');
+        btnDash.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-violet-600 text-white shadow flex items-center gap-1.5';
+        btnLanding.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+        renderAllDashboardViews();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Switch Dashboard Sidebar Tabs
+    function switchDashTab(tab) {
+      appState.dashTab = tab;
+      const tabs = ['overview', 'customize', 'quests', 'social', 'embed', 'billing'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`dash-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!panel || !btn) return;
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-violet-600/20 text-violet-300 border border-violet-500/30 transition whitespace-nowrap';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'dash-tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap';
+        }
+      });
+      renderAllDashboardViews();
+    }
+
+    // Pricing Calculator Logic
+    function setBillingCycle(cycle) {
+      appState.billingCycle = cycle;
+      const mBtn = document.getElementById('bill-monthly');
+      const aBtn = document.getElementById('bill-annual');
+      if (cycle === 'monthly') {
+        mBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white transition';
+        aBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+        document.getElementById('price-starter').textContent = '99';
+        document.getElementById('price-growth').textContent = '299';
+        document.getElementById('price-scale').textContent = '799';
+      } else {
+        aBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white transition';
+        mBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+        document.getElementById('price-starter').textContent = '79';
+        document.getElementById('price-growth').textContent = '239';
+        document.getElementById('price-scale').textContent = '639';
+      }
+    }
+
+    function updatePricingCalculator(val) {
+      const mau = parseInt(val, 10);
+      document.getElementById('mau-display').textContent = mau.toLocaleString();
+
+      let rec = 'starter';
+      if (mau > 15000) rec = 'scale';
+      else if (mau > 2500) rec = 'growth';
+
+      ['starter', 'growth', 'scale'].forEach(plan => {
+        const card = document.getElementById(`plan-${plan}`);
+        const badge = document.getElementById(`badge-${plan}`);
+        if (plan === rec) {
+          card.classList.add('border-2', 'border-violet-500', 'shadow-xl', 'shadow-violet-950/30');
+          card.classList.remove('border', 'border-slate-800');
+          badge.classList.remove('hidden');
+        } else {
+          card.classList.remove('border-2', 'border-violet-500', 'shadow-xl', 'shadow-violet-950/30');
+          card.classList.add('border', 'border-slate-800');
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
+    function selectPlanAndOpenDash(planName) {
+      appState.selectedPlan = planName;
+      document.getElementById('sidebar-plan-badge').textContent = planName;
+      const prices = { Starter: '$99/mo', Growth: '$299/mo', Scale: '$799/mo' };
+      document.getElementById('billing-plan-title').textContent = `${planName} Plan (${prices[planName]})`;
+      switchTopView('dashboard');
+      switchDashTab('customize');
+      showToast(`Selected ${planName} Plan — Customize your widget below!`);
+    }
+
+    // Sync Widget Customizer Inputs -> Live Widget Preview
+    function syncWidgetConfig() {
+      appState.projectName = document.getElementById('cfg-project-name').value || 'YourProject';
+      appState.tokenTicker = document.getElementById('cfg-token-ticker').value || '$TOKEN';
+      appState.headline = document.getElementById('cfg-headline').value || 'Earn Community Rewards';
+
+      renderLiveWidget();
+      updateEmbedSnippets();
+    }
+
+    function setAccentColor(hex) {
+      appState.accentColor = hex;
+      document.getElementById('cfg-accent-color').value = hex;
+      document.getElementById('cfg-color-hex').textContent = hex;
+      renderLiveWidget();
+      updateEmbedSnippets();
+    }
+
+    function setWidgetTheme(theme) {
+      appState.widgetTheme = theme;
+      ['dark', 'light', 'neon'].forEach(t => {
+        const btn = document.getElementById(`theme-btn-${t}`);
+        if (t === theme) {
+          btn.className = 'py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-violet-500 transition';
+        } else {
+          btn.className = 'py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white transition';
+        }
+      });
+      renderLiveWidget();
+      updateEmbedSnippets();
+    }
+
+    // Toggle or Edit Quests from Customizer or Quest Tab
+    function toggleQuestEnabled(id) {
+      const q = appState.quests.find(item => item.id === id);
+      if (q) {
+        q.enabled = !q.enabled;
+        renderAllDashboardViews();
+      }
+    }
+
+    function updateQuestReward(id, newVal) {
+      const q = appState.quests.find(item => item.id === id);
+      if (q) {
+        q.reward = Math.max(1, parseInt(newVal, 10) || 0);
+        renderLiveWidget();
+      }
+    }
+
+    function addNewQuest() {
+      const titleInput = document.getElementById('new-quest-title');
+      const typeInput = document.getElementById('new-quest-type');
+      const rewardInput = document.getElementById('new-quest-reward');
+
+      const title = titleInput.value.trim();
+      if (!title) {
+        showToast('Please enter a quest title first', 'error');
+        return;
+      }
+
+      const newQuest = {
+        id: Date.now(),
+        title,
+        type: typeInput.value,
+        reward: Math.max(10, parseInt(rewardInput.value, 10) || 100),
+        enabled: true
+      };
+
+      appState.quests.push(newQuest);
+      titleInput.value = '';
+      renderAllDashboardViews();
+      showToast(`Added quest "${title}" to live widget!`);
+    }
+
+    function deleteQuest(id) {
+      appState.quests = appState.quests.filter(q => q.id !== id);
+      appState.completedQuestIds = appState.completedQuestIds.filter(qId => qId !== id);
+      renderAllDashboardViews();
+      showToast('Quest removed');
+    }
+
+    // End-User Simulated Actions inside the Live Widget Preview
+    function toggleDemoWallet() {
+      appState.demoWalletConnected = !appState.demoWalletConnected;
+      if (appState.demoWalletConnected) {
+        showToast(`Connected demo wallet ${appState.demoWalletAddress}`);
+      } else {
+        showToast('Disconnected demo wallet');
+      }
+      renderLiveWidget();
+    }
+
+    function completeDemoQuest(id) {
+      if (!appState.demoWalletConnected) {
+        appState.demoWalletConnected = true;
+        showToast(`Auto-connected wallet ${appState.demoWalletAddress}`);
+      }
+      if (appState.completedQuestIds.includes(id)) return;
+
+      const quest = appState.quests.find(q => q.id === id);
+      if (!quest) return;
+
+      appState.completedQuestIds.push(id);
+      appState.demoEarnedBalance += quest.reward;
+      showToast(`Completed "${quest.title}" (+${quest.reward} ${appState.tokenTicker})`);
+      renderLiveWidget();
+    }
+
+    function claimWidgetRewards() {
+      if (appState.demoEarnedBalance <= 0) return;
+      const claimed = appState.demoEarnedBalance;
+      appState.demoEarnedBalance = 0;
+      appState.totalDistributed += claimed;
+      appState.vaultBalance = Math.max(0, appState.vaultBalance - claimed);
+
+      updateVaultAndStatsUI();
+      prependClaimRow(appState.demoWalletAddress, 'Widget Quest Claim', claimed);
+      renderLiveWidget();
+      showToast(`🎉 Claimed ${claimed} ${appState.tokenTicker} on-chain!`);
+    }
+
+    function resetDemoUserProgress() {
+      appState.demoWalletConnected = false;
+      appState.demoEarnedBalance = 0;
+      appState.completedQuestIds = [];
+      renderLiveWidget();
+      showToast('Preview user session reset');
+    }
+
+    // Overview Simulation & Vault Actions
+    function simulateNewClaim() {
+      const sampleWallets = ['0x3B9...91A2', '0x77F...04D9', '0xC12...88E3', '0x49A...55B1'];
+      const sampleActions = ['Hold ≥ 1,000 Tokens', 'Refer a Verified Friend', 'Daily Check-In Streak', 'LP Staking Bonus'];
+      const sampleAmounts = [100, 250, 500, 150];
+
+      const w = sampleWallets[Math.floor(Math.random() * sampleWallets.length)];
+      const a = sampleActions[Math.floor(Math.random() * sampleActions.length)];
+      const amt = sampleAmounts[Math.floor(Math.random() * sampleAmounts.length)];
+
+      appState.totalDistributed += amt;
+      appState.activeWallets += 1;
+      appState.vaultBalance = Math.max(0, appState.vaultBalance - amt);
+
+      updateVaultAndStatsUI();
+      prependClaimRow(w, a, amt);
+      showToast(`Live claim simulated: ${w} claimed +${amt} ${appState.tokenTicker}`);
+    }
+
+    function prependClaimRow(wallet, action, amount) {
+      const tbody = document.getElementById('claims-table-body');
+      const tr = document.createElement('tr');
+      tr.className = 'bg-emerald-500/10 transition-colors';
+      tr.innerHTML = `
+        <td class="py-3 px-2 font-mono text-slate-200">${wallet}</td>
+        <td class="py-3 px-2 text-slate-300">${action}</td>
+        <td class="py-3 px-2 font-mono font-semibold text-emerald-400">+${amount} <span class="widget-ticker-label">${appState.tokenTicker}</span></td>
+        <td class="py-3 px-2 text-right text-xs text-emerald-400 font-semibold">Just now</td>
+      `;
+      tbody.insertBefore(tr, tbody.firstChild);
+      setTimeout(() => tr.classList.remove('bg-emerald-500/10'), 1500);
+    }
+
+    function topUpVault() {
+      appState.vaultBalance += 50000;
+      updateVaultAndStatsUI();
+      showToast(`Deposited +50,000 ${appState.tokenTicker} into Reward Vault`);
+    }
+
+    function updateVaultAndStatsUI() {
+      document.getElementById('vault-balance').textContent = appState.vaultBalance.toLocaleString();
+      document.getElementById('billing-vault-balance').textContent = appState.vaultBalance.toLocaleString();
+      document.getElementById('stat-distributed').textContent = appState.totalDistributed.toLocaleString();
+      document.getElementById('stat-wallets').textContent = appState.activeWallets.toLocaleString();
+    }
+
+    // Render Live Embeddable Widget Preview
+    function renderLiveWidget() {
+      const initials = appState.projectName.slice(0, 2).toUpperCase();
+      document.getElementById('sidebar-project-name').textContent = appState.projectName;
+      document.getElementById('sidebar-project-dot').textContent = initials;
+      document.getElementById('sidebar-project-dot').style.backgroundColor = appState.accentColor;
+
+      document.querySelectorAll('.widget-ticker-label').forEach(el => {
+        el.textContent = appState.tokenTicker;
+      });
+
+      const card = document.getElementById('live-widget-card');
+      const headerBar = document.getElementById('widget-header-bar');
+      const footerBar = document.getElementById('widget-footer-bar');
+      const balanceBox = document.getElementById('widget-balance-box');
+
+      // Apply Surface Theme
+      if (appState.widgetTheme === 'light') {
+        card.className = 'w-full max-w-md rounded-2xl shadow-2xl border transition-all duration-300 overflow-hidden relative z-10 bg-white border-slate-200 text-slate-900';
+        headerBar.className = 'p-5 border-b border-slate-200 flex items-center justify-between';
+        footerBar.className = 'px-5 py-2.5 border-t border-slate-200 text-center text-[11px] text-slate-500 flex items-center justify-center gap-1.5';
+      } else if (appState.widgetTheme === 'neon') {
+        card.className = 'w-full max-w-md rounded-2xl shadow-2xl border-2 transition-all duration-300 overflow-hidden relative z-10 bg-black border-cyan-400 text-white glow-active';
+        headerBar.className = 'p-5 border-b border-slate-800 flex items-center justify-between';
+        footerBar.className = 'px-5 py-2.5 border-t border-slate-800 text-center text-[11px] text-cyan-300/70 flex items-center justify-center gap-1.5';
+      } else {
+        card.className = 'w-full max-w-md rounded-2xl shadow-2xl border transition-all duration-300 overflow-hidden relative z-10 bg-slate-900 border-slate-700/80 text-white';
+        headerBar.className = 'p-5 border-b border-slate-800/80 flex items-center justify-between';
+        footerBar.className = 'px-5 py-2.5 border-t border-slate-800/60 text-center text-[11px] opacity-60 flex items-center justify-center gap-1.5';
+      }
+
+      // Apply Accent Colors & Text
+      const logoBadge = document.getElementById('widget-logo-badge');
+      logoBadge.textContent = initials;
+      logoBadge.style.backgroundColor = appState.accentColor;
+
+      document.getElementById('widget-display-project').textContent = appState.projectName;
+      document.getElementById('widget-display-headline').textContent = appState.headline;
+      document.getElementById('widget-display-ticker').textContent = appState.tokenTicker;
+      document.getElementById('widget-user-balance').textContent = appState.demoEarnedBalance.toLocaleString();
+
+      balanceBox.style.backgroundColor = `${appState.accentColor}18`;
+      balanceBox.style.borderColor = `${appState.accentColor}55`;
+
+      const walletBtn = document.getElementById('widget-wallet-btn');
+      walletBtn.style.backgroundColor = appState.demoWalletConnected ? '#10b981' : appState.accentColor;
+      walletBtn.textContent = appState.demoWalletConnected ? appState.demoWalletAddress : 'Connect Wallet';
+
+      const claimBtn = document.getElementById('widget-claim-btn');
+      claimBtn.style.backgroundColor = appState.accentColor;
+      claimBtn.disabled = appState.demoEarnedBalance <= 0;
+
+      // Active quests & progress
+      const activeQuests = appState.quests.filter(q => q.enabled);
+      const completedActive = activeQuests.filter(q => appState.completedQuestIds.includes(q.id));
+      const pct = activeQuests.length ? Math.round((completedActive.length / activeQuests.length) * 100) : 0;
+
+      document.getElementById('widget-completed-count').textContent = completedActive.length;
+      document.getElementById('widget-total-count').textContent = activeQuests.length;
+      const bar = document.getElementById('widget-progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.style.backgroundColor = appState.accentColor;
+
+      const tierName = pct === 100 ? 'Diamond VIP' : pct >= 50 ? 'Gold Holder' : 'Bronze Explorer';
+      document.getElementById('widget-tier-name').textContent = tierName;
+
+      // Render quest rows inside widget
+      const questListEl = document.getElementById('widget-quests-list');
+      questListEl.innerHTML = '';
+
+      if (activeQuests.length === 0) {
+        questListEl.innerHTML = `<div class="text-xs opacity-60 text-center py-6">No active quests enabled. Turn on a quest in the left panel!</div>`;
+        return;
+      }
+
+      activeQuests.forEach(q => {
+        const isDone = appState.completedQuestIds.includes(q.id);
+        const rowBg = appState.widgetTheme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-slate-950/70 border-slate-800';
+        const div = document.createElement('div');
+        div.className = `p-3 rounded-xl border ${rowBg} flex items-center justify-between gap-3`;
+        div.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${q.title}</div>
+            <div class="text-[11px] font-mono mt-0.5" style="color: ${appState.accentColor};">+${q.reward} ${appState.tokenTicker}</div>
+          </div>
+          <button
+            onclick="completeDemoQuest(${q.id})"
+            ${isDone ? 'disabled' : ''}
+            class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition ${isDone ? 'bg-emerald-500/20 text-emerald-400 cursor-default' : 'text-white hover:opacity-90'}"
+            style="${isDone ? '' : `background-color: ${appState.accentColor};`}"
+          >
+            ${isDone ? '✓ Done' : 'Complete'}
+          </button>
+        `;
+        questListEl.appendChild(div);
+      });
+    }
+
+    // Render Quest Controls inside Customizer & Quest Tab
+    function renderQuestControls() {
+      const customizerContainer = document.getElementById('customizer-quest-controls');
+      const managerContainer = document.getElementById('quests-manager-list');
+      customizerContainer.innerHTML = '';
+      managerContainer.innerHTML = '';
+
+      appState.quests.forEach(q => {
+        // Compact control in Customizer Left Panel
+        const item = document.createElement('div');
+        item.className = 'p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2';
+        item.innerHTML = `
+          <label class="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+            <input type="checkbox" ${q.enabled ? 'checked' : ''} onchange="toggleQuestEnabled(${q.id})" class="accent-violet-500 w-4 h-4 rounded cursor-pointer" />
+            <span class="text-xs font-medium text-slate-200 truncate">${q.title}</span>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" value="${q.reward}" oninput="updateQuestReward(${q.id}, this.value)" class="w-16 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-xs font-mono text-right text-emerald-400" />
+          </div>
+        `;
+        customizerContainer.appendChild(item);
+
+        // Full row in Quests Tab
+        const fullRow = document.createElement('div');
+        fullRow.className = 'p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        fullRow.innerHTML = `
+          <div class="flex items-center gap-3">
+            <input type="checkbox" ${q.enabled ? 'checked' : ''} onchange="toggleQuestEnabled(${q.id})" class="accent-violet-500 w-4 h-4 cursor-pointer" />
+            <div>
+              <div class="text-sm font-bold text-white">${q.title}</div>
+              <div class="text-xs text-slate-400">Type: <span class="text-cyan-400">${q.type}</span> • Reward: <span class="font-mono text-emerald-400">+${q.reward} ${appState.tokenTicker}</span></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <span class="text-xs px-2.5 py-1 rounded-full ${q.enabled ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'}">${q.enabled ? 'Active' : 'Paused'}</span>
+            <button onclick="deleteQuest(${q.id})" class="px-2.5 py-1 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 transition">Delete</button>
+          </div>
+        `;
+        managerContainer.appendChild(fullRow);
+      });
+    }
+
+    // Update Dynamic Embed Snippets
+    function updateEmbedSnippets() {
+      const slug = appState.projectName.toLowerCase().replace(/[^a-z0-9]/g, '-') || 'my-project';
+      const htmlCode = `<!-- PerkMint Rewards Widget (${appState.projectName}) -->
+<div id="perkmint-rewards-root"></div>
+<script src="https://cdn.perkmint.io/widget/v1.js"
+  data-project="${slug}"
+  data-ticker="${appState.tokenTicker}"
+  data-accent="${appState.accentColor}"
+  data-theme="${appState.widgetTheme}"
+  async>
+<\/script>`;
+
+      const reactCode = `import { PerkMintWidget } from '@perkmint/react-sdk';
+
+export function CommunityRewardsSection() {
+  return (
+    <PerkMintWidget
+      projectId="${slug}"
+      tokenTicker="${appState.tokenTicker}"
+      accentColor="${appState.accentColor}"
+      theme="${appState.widgetTheme}"
+      onClaimSuccess={(txHash, amount) => console.log('Claimed!', txHash, amount)}
+    />
+  );
+}`;
+
+      document.getElementById('html-embed-code').textContent = htmlCode;
+      document.getElementById('react-embed-code').textContent = reactCode;
+    }
+
+    // Copy Embed Code using textarea fallback for iframe compatibility
+    function copyEmbedCode(elementId) {
+      const text = document.getElementById(elementId).textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Snippet copied to clipboard!');
+      } catch (err) {
+        showToast('Failed to copy snippet', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function renderAllDashboardViews() {
+      renderQuestControls();
+      renderLiveWidget();
+      renderSocialPlatforms();
+      renderSocialPreview();
+      updateEmbedSnippets();
+      updateVaultAndStatsUI();
+    }
+
+    // Social Auto-Pilot Logic
+    function toggleSocialPlatform(id) {
+      const p = appState.socialPlatforms.find(item => item.id === id);
+      if (!p) return;
+      p.connected = !p.connected;
+      renderSocialPlatforms();
+      renderSocialPreview();
+      showToast(`${p.name} ${p.connected ? 'connected for auto-updates' : 'disconnected'}`);
+    }
+
+    function setSocialPreviewTrigger(templateKey) {
+      const select = document.getElementById('social-preview-template');
+      if (select && ['milestone', 'quest', 'snapshot', 'recap'].includes(templateKey)) {
+        select.value = templateKey;
+      }
+      renderSocialPreview();
+    }
+
+    function renderSocialPlatforms() {
+      const container = document.getElementById('social-platforms-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const activeCount = appState.socialPlatforms.filter(p => p.connected).length;
+      const countBadge = document.getElementById('connected-socials-count');
+      if (countBadge) countBadge.textContent = `${activeCount}/${appState.socialPlatforms.length} Active`;
+
+      const slug = appState.projectName.replace(/\s+/g, '');
+
+      appState.socialPlatforms.forEach(p => {
+        const displayHandle = p.id === 'discord' ? '#rewards-feed' : `@${slug}`;
+        const row = document.createElement('div');
+        row.className = `p-3 rounded-xl border transition flex items-center justify-between gap-2.5 ${p.connected ? 'bg-slate-950/90 border-slate-700/80' : 'bg-slate-950/40 border-slate-800/60 opacity-70'}`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-white truncate">${p.name}</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.badgeColor}">${p.mode}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 font-mono truncate mt-0.5">${displayHandle}</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" ${p.connected ? 'checked' : ''} onchange="toggleSocialPlatform('${p.id}')" class="sr-only peer">
+            <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function renderSocialPreview() {
+      const template = document.getElementById('social-preview-template')?.value || 'milestone';
+      const tone = document.getElementById('social-tone')?.value || 'hyped';
+      const ticker = appState.tokenTicker;
+      const proj = appState.projectName;
+      const slug = proj.toLowerCase().replace(/[^a-z0-9]/g, '') || 'project';
+      const initials = proj.slice(0, 2).toUpperCase();
+
+      const avatar = document.getElementById('social-preview-avatar');
+      if (avatar) {
+        avatar.textContent = initials;
+        avatar.style.backgroundColor = appState.accentColor;
+      }
+      const nameEl = document.getElementById('social-preview-name');
+      if (nameEl) nameEl.textContent = proj;
+
+      const handleEl = document.getElementById('social-preview-handle');
+      if (handleEl) handleEl.textContent = `@${proj.replace(/\s+/g, '')} • Auto-scheduled`;
+
+      const graphicBox = document.getElementById('social-preview-graphic');
+      if (graphicBox) {
+        graphicBox.style.background = `linear-gradient(135deg, ${appState.accentColor}38, rgba(15,23,42,0.96))`;
+        graphicBox.style.borderColor = `${appState.accentColor}75`;
+      }
+
+      const topQuest = appState.quests.find(q => q.enabled) || { title: 'Hold & Earn Loyalty', reward: 250 };
+      let caption = '';
+      let badgeTop = 'REWARDS MILESTONE';
+      let mainStat = `${appState.totalDistributed.toLocaleString()} ${ticker}`;
+      let subStat = `Claimed by ${appState.activeWallets.toLocaleString()} Verified Community Wallets`;
+
+      if (template === 'quest') {
+        badgeTop = 'NEW REWARD QUEST LIVE';
+        mainStat = `+${topQuest.reward} ${ticker} Reward`;
+        subStat = `Quest: ${topQuest.title} (${topQuest.type})`;
+        caption = tone === 'pro'
+          ? `New community incentive live for ${proj} (${ticker}).\n\nComplete "${topQuest.title}" to earn +${topQuest.reward} ${ticker} directly from our audited reward vault.\n\nVerify wallet & claim: perkmint.io/${slug}`
+          : `🚨 NEW ${ticker} QUEST JUST DROPPED! 🚨\n\nComplete "${topQuest.title}" and claim +${topQuest.reward} ${ticker} instantly! ⚡\n\nConnect your wallet now 👇\nperkmint.io/${slug}`;
+      } else if (template === 'snapshot') {
+        badgeTop = 'DAILY COIN & POOL SNAPSHOT';
+        mainStat = `${appState.vaultBalance.toLocaleString()} ${ticker}`;
+        subStat = `Remaining Active Vault Pool • +43.8% Holder Retention`;
+        caption = tone === 'pro'
+          ? `Daily ${ticker} Ecosystem & Rewards Report:\n• Reward Vault Pool: ${appState.vaultBalance.toLocaleString()} ${ticker}\n• Total Distributed: ${appState.totalDistributed.toLocaleString()} ${ticker}\n• Active Claiming Wallets: ${appState.activeWallets.toLocaleString()}\n\nPortal: perkmint.io/${slug}`
+          : `📊 Daily ${ticker} Coin & Rewards Pulse!\n\n💎 Vault Pool: ${appState.vaultBalance.toLocaleString()} ${ticker}\n🔥 Distributed: ${appState.totalDistributed.toLocaleString()} ${ticker}\n👥 Active Holders: ${appState.activeWallets.toLocaleString()}\n\nDon't leave free ${ticker} on the table 👉 perkmint.io/${slug}`;
+      } else if (template === 'recap') {
+        badgeTop = 'WEEKLY HOLDER RECAP';
+        mainStat = `${appState.activeWallets.toLocaleString()} Wallets`;
+        subStat = `Top Earner: 0x84F...39C1 (+4,850 ${ticker})`;
+        caption = `🏆 Weekly ${proj} (${ticker}) Rewards Recap!\n\nOver ${appState.totalDistributed.toLocaleString()} ${ticker} distributed to loyal community members.\n\nCheck your wallet eligibility & claim today's streak:\nperkmint.io/${slug}`;
+      } else {
+        badgeTop = 'REWARDS MILESTONE REACHED';
+        mainStat = `${appState.totalDistributed.toLocaleString()} ${ticker}`;
+        subStat = `Claimed by ${appState.activeWallets.toLocaleString()} Verified Community Wallets`;
+        caption = tone === 'degen'
+          ? `WE JUST SMASHED ${appState.totalDistributed.toLocaleString()} ${ticker} IN COMMUNITY REWARDS!! 🚀🔥\n\n${appState.activeWallets.toLocaleString()} wallets eating good while paperhands watch.\n\nClaim your bag right now 👇\nperkmint.io/${slug}`
+          : `🎉 ${ticker} Community Milestone Reached!\n\nOver ${appState.totalDistributed.toLocaleString()} ${ticker} in rewards have now been claimed by ${appState.activeWallets.toLocaleString()} holders!\n\nConnect your wallet & claim your share:\nperkmint.io/${slug}`;
+      }
+
+      document.getElementById('social-preview-caption').textContent = caption;
+      document.getElementById('graphic-badge-top').textContent = badgeTop;
+      document.getElementById('graphic-ticker-top').textContent = ticker;
+      document.getElementById('graphic-main-stat').textContent = mainStat;
+      document.getElementById('graphic-sub-stat').textContent = subStat;
+
+      const targetsEl = document.getElementById('social-preview-targets');
+      if (targetsEl) {
+        targetsEl.innerHTML = '';
+        appState.socialPlatforms.filter(p => p.connected).forEach(p => {
+          const pill = document.createElement('span');
+          pill.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md border ${p.isBridge ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'}`;
+          pill.textContent = p.isBridge ? `${p.name} (Bridge)` : p.name;
+          targetsEl.appendChild(pill);
+        });
+      }
+    }
+
+    function copySocialPostText() {
+      const text = document.getElementById('social-preview-caption')?.textContent || '';
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Post caption & link copied — ready to paste!');
+      } catch (e) {
+        showToast('Unable to copy text', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function triggerTruthSocialBridge() {
+      copySocialPostText();
+      const log = document.getElementById('social-broadcast-log');
+      if (log) {
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/40 flex items-center justify-between';
+        entry.innerHTML = `
+          <div>
+            <div class="font-semibold text-white">Truth Social Push-Bridge Triggered</div>
+            <div class="text-[11px] text-indigo-200">Caption copied & mobile push alert dispatched</div>
+          </div>
+          <span class="text-[10px] font-mono text-indigo-300">Just now</span>
+        `;
+        log.insertBefore(entry, log.firstChild);
+      }
+      showToast('🇺🇸 Truth Social Bridge: Post copied & push notification sent!');
+    }
+
+    function simulateSocialBroadcast() {
+      const connected = appState.socialPlatforms.filter(p => p.connected);
+      if (connected.length === 0) {
+        showToast('Enable at least one social platform first', 'error');
+        return;
+      }
+      const apiCount = connected.filter(p => !p.isBridge).length;
+      const hasTruth = connected.some(p => p.isBridge);
+
+      const log = document.getElementById('social-broadcast-log');
+      if (log) {
+        const templateLabel = document.getElementById('social-preview-template')?.selectedOptions[0]?.text || 'Reward Update';
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-between';
+        entry.innerHTML = `
+          <div>
+            <div class="font-semibold text-white">${templateLabel}</div>
+            <div class="text-[11px] text-emerald-200">Auto-posted to ${apiCount} networks${hasTruth ? ' + Truth Social Bridge' : ''}</div>
+          </div>
+          <span class="text-[10px] font-mono text-emerald-300">Just now</span>
+        `;
+        log.insertBefore(entry, log.firstChild);
+      }
+
+      showToast(`🚀 Broadcast published to ${apiCount} platforms${hasTruth ? ' + Truth Social Push Bridge!' : '!'}`);
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updatePricingCalculator(4500);
+      renderAllDashboardViews();
+    });
+  </script>
+</body>
+</html>
